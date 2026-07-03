@@ -1,0 +1,172 @@
+#include <SFML/Graphics.hpp>
+#include <iostream>
+#include <vector>
+#include <cmath>
+#include <string>
+
+using namespace std;
+using namespace sf;
+
+// -
+-ESTRUTURAS LÓGICAS E CLASSES ---
+class NaveJogador {
+public:
+string nome;
+Color cor;
+ConvexShape shape; // Usando forma para rodar sem arquivos externos inicialmente
+float x, y, velocidade;
+int vidas;
+
+NaveJogador(string n, Color c) {
+nome = n;
+cor = c;
+vidas = 7; // Requisito: Limite de 7 vidas
+velocidade = 5.0f;
+x = 400.0f; y = 500.0f;
+
+// Desenho básico da nave (Triângulo estilizado)
+// Dica para a aula: Aqui os alunos podem usar Texture e Sprite para carregar um PNG bonito!
+shape.setPointCount(3);
+shape.setPoint(0, Vector2f(0.0f, -30.0f));
+shape.setPoint(1, Vector2f(-20.0f, 20.0f));
+shape.setPoint(2, Vector2f(20.0f, 20.0f));
+shape.setFillColor(cor);
+shape.setPosition(x, y);
+}
+
+void mover(int larguraTela, int alturaTela) {
+// Movimentação fluida checando o estado do teclado a cada frame
+if (Keyboard::isKeyPressed(Keyboard::Up) && y > 0) y -= velocidade;
+if (Keyboard::isKeyPressed(Keyboard::Down) && y < alturaTela) y += velocidade;
+if (Keyboard::isKeyPressed(Keyboard::Left) && x > 0) x -= velocidade;
+if (Keyboard::isKeyPressed(Keyboard::Right) && x < larguraTela) x += velocidade;
+shape.setPosition(x, y);
+}
+};
+
+class Chefao {
+public:
+int vidas;
+int numArmas;
+float velocidade;
+bool isDourado;
+CircleShape shape; // Representação visual do chefe
+
+Chefao(int nivelCorrente) {
+// Lógica Matemática de Escalonamento (Ótimo para explicar algoritmos!)
+vidas = 10 * pow(1.10, nivelCorrente
+1); // +10% de vida por nível
+
+numArmas = 2 + (nivelCorrente
+1);
+if (numArmas > 4) numArmas = 4; // Limite de 4 armas
+velocidade = 2.0f;
+if (nivelCorrente > 7) {
+velocidade *= pow(1.05, nivelCorrente
+7); // +5% de velocidade após o nv 7
+}
+isDourado = (nivelCorrente == 20); // Chefe final dourado
+
+shape.setRadius(50.0f);
+shape.setFillColor(isDourado ? Color(255, 215, 0) : Color::Red);
+shape.setPosition(350.0f, 50.0f);
+}
+};
+
+// -
+-LAÇO PRINCIPAL DO JOGO ---
+int main() {
+// 1. Configuração da Janela (Boa resolução)
+RenderWindow window(VideoMode(800, 600), "Space Shooter");
+window.setFramerateLimit(60); // Garante a fluidez
+
+// 2. Personalização inicial (Pode ser substituído por um menu (cin/cout) antes de abrir a janela)
+string nomePlayer = "Bravata";
+Color corPlayer = Color::Cyan;
+NaveJogador jogador(nomePlayer, corPlayer);
+
+// 3. Lógica de Estado do Jogo
+int nivelAtual = 1;
+int navesDerrotadasNesteNivel = 0;
+int navesDerrotadasTotal = 0;
+bool lutandoContraChefe = false;
+bool gameOver = false;
+bool jogoVencido = false;
+Chefao* chefeAtual = nullptr;
+
+// Lógica base de velocidade dos inimigos comuns
+float velocidadeInimigoBase = 3.0f;
+
+// Loop do Jogo (Roda 60 vezes por segundo)
+while (window.isOpen()) {
+Event event;
+while (window.pollEvent(event)) {
+if (event.type == Event::Closed) window.close();
+
+// Lógica de Tiro
+if (event.type == Event::KeyPressed && event.key.code == Keyboard::Space) {
+// Aqui seria instanciado um objeto da classe Tiro (Projétil)
+cout << "Pew! Tiro disparado!" << endl;
+}
+}
+
+if (!gameOver && !jogoVencido) {
+// -
+-ATUALIZAÇÃO DA LÓGICA ---
+jogador.mover(800, 600);
+// Algoritmo de Progressão do Nível
+if (!lutandoContraChefe && navesDerrotadasNesteNivel >= 30) {
+lutandoContraChefe = true;
+chefeAtual = new Chefao(nivelAtual);
+}
+
+// Exemplo de Simulação de Derrota do Chefe (Para a aula)
+if (lutandoContraChefe && chefeAtual != nullptr && chefeAtual->vidas <= 0) {
+delete chefeAtual;
+lutandoContraChefe = false;
+navesDerrotadasNesteNivel = 0; // Reseta para o próximo nível
+nivelAtual++;
+
+// Aumenta dificuldade dos inimigos em 5%
+velocidadeInimigoBase *= 1.05f;
+
+if (nivelAtual > 20) {
+jogoVencido = true;
+}
+}
+
+// Exemplo de Simulação de Dano ao Jogador
+// if (colisao(inimigo, jogador)) jogador.vidas--;
+if (jogador.vidas <= 0) {
+gameOver = true;
+}
+}
+
+// -
+-RENDERIZAÇÃO (DESENHO NA TELA) ---
+window.clear(Color(10, 10, 30)); // Fundo azul escuro (Aqui os alunos podem desenhar estrelas aleatórias)
+if (gameOver) {
+// Tela de Game Over com Estatísticas
+cout << "-
+-GAME OVER ---" << endl;
+cout << "Niveis Vencidos: " << (nivelAtual
+1) << endl;
+cout << "Total de Naves Derrotadas: " << navesDerrotadasTotal << endl;
+// Na prática da aula, use sf::Text para desenhar isso na tela
+}
+else if (jogoVencido) {
+// Tela de Vitória Dourada e Pixelada
+// Na prática, carregue uma fonte .ttf pixelada e mude a cor do texto para Color(255, 215, 0)
+cout << "VOCE E O MELHOR!" << endl;
+}
+else {
+window.draw(jogador.shape);
+if (lutandoContraChefe && chefeAtual != nullptr) {
+window.draw(chefeAtual->shape);
+}
+}
+window.display();
+}
+
+return 0;
+}
